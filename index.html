@@ -353,9 +353,9 @@
     #existing-space-recovery-box {
       margin-top: 20px;
       padding: 14px;
-      background-color: #f0fdf4;
-      border: 1px dashed #86efac;
-      border-radius: 8px;
+      background-color: #f4f7f5;
+      border: 1.5px dashed #10b981;
+      border-radius: 16px;
       text-align: center;
       box-sizing: border-box;
       width: 100%;
@@ -371,6 +371,21 @@
 
     #existing-space-recovery-box button:disabled {
       background-color: #9ca3af;
+    }
+
+    #existing-space-recovery-box button.btn-completed-step {
+      background-color: #d1fae5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+
+    #existing-space-recovery-box button.btn-completed-step:hover:not(:disabled) {
+      background-color: #a7f3d0;
+    }
+
+    #existing-space-recovery-box button.btn-completed-step .spinner {
+      border-color: rgba(6, 95, 70, 0.25);
+      border-top-color: #065f46;
     }
 
     #existingSpaceSelect {
@@ -471,6 +486,7 @@
     @media (max-width: 767px) {
       #existing-space-recovery-box {
         padding: 12px 10px;
+        border-radius: 14px;
       }
 
       #unjoined-members-list {
@@ -1641,7 +1657,9 @@
       const sendBtn = document.getElementById('sendMailOnlyBtn');
       const sendText = document.getElementById('send-mail-only-btn-text');
       const sendSpinner = document.getElementById('send-mail-only-spinner');
+      const checkBtn = document.getElementById('checkUnjoinedBtn');
 
+      if (checkBtn) checkBtn.classList.remove('btn-completed-step');
       if (progressContainer) progressContainer.style.display = 'none';
       if (progressText) progressText.innerText = '';
       if (progressBar) progressBar.style.width = '0%';
@@ -1687,7 +1705,10 @@
 
       if (detectedArea) detectedArea.style.display = 'none';
       if (selectEl) selectEl.innerHTML = '';
-      if (detectBtn) detectBtn.disabled = false;
+      if (detectBtn) {
+        detectBtn.disabled = false;
+        detectBtn.classList.remove('btn-completed-step');
+      }
       if (detectText) detectText.style.display = 'inline';
       if (detectSpinner) detectSpinner.style.display = 'none';
       if (checkBtn) checkBtn.disabled = false;
@@ -2049,6 +2070,7 @@
         }
 
         if (detectedArea) detectedArea.style.display = 'block';
+        if (detectBtn) detectBtn.classList.add('btn-completed-step');
       } catch (err) {
         console.error('既存スペース検知エラー:', err);
         if (msgDiv) {
@@ -2168,6 +2190,7 @@
           if (membersListEl) membersListEl.style.display = 'none';
           if (sendBtn) sendBtn.style.display = 'none';
           if (membersArea) membersArea.style.display = 'block';
+          if (checkBtn) checkBtn.classList.add('btn-completed-step');
           return;
         }
 
@@ -2357,6 +2380,7 @@
         }
 
         if (membersArea) membersArea.style.display = 'block';
+        if (checkBtn) checkBtn.classList.add('btn-completed-step');
       } catch (err) {
         console.error('未参加者抽出エラー:', err);
         if (progressContainer) progressContainer.style.display = 'none';
