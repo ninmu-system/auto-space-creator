@@ -353,7 +353,7 @@
     #existing-space-recovery-box {
       margin-top: 20px;
       padding: 14px;
-      background-color: #f4f7f5;
+      background-color: #e9efec;
       border: 1.5px dashed #10b981;
       border-radius: 16px;
       text-align: center;
@@ -389,14 +389,14 @@
     }
 
     #existingSpaceSelect {
-      border-color: #86efac;
+      border-color: #cbd5e1;
       background-color: #ffffff;
       color: #111827;
     }
 
     #unjoined-members-list {
       background: #ffffff;
-      border: 1px solid #bbf7d0;
+      border: 1px solid #cbd5e1;
       border-radius: 6px;
       padding: 8px;
       margin-bottom: 10px;
@@ -954,6 +954,9 @@
         document.getElementById('step-final-execute').style.display = 'flex';
       } else if (hash === '#result') {
         document.getElementById('step-result').style.display = 'block';
+        window.scrollTo(0, 0);
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
       } else {
         // デフォルトはステップ1
         document.getElementById('step-form').style.display = 'flex';
@@ -1767,6 +1770,11 @@
 
       history.pushState(null, '', '#result');
       renderStepFromHash();
+      requestAnimationFrame(() => {
+        window.scrollTo(0, 0);
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+      });
     }
 
     let isExecutingSpace = false; // 連打防止用のロック変数
