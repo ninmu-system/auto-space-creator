@@ -460,6 +460,57 @@
         <div class="spinner" id="spinner"></div>
       </button>
       <div id="statusMessage" class="message"></div>
+
+      <!-- すでにスペースが作成済みの場合のリカバリー（Chat APIで未参加者を自動抽出＆招待メール再送） -->
+      <div id="existing-space-recovery-box"
+        style="margin-top: 20px; padding: 14px; background-color: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; text-align: center;">
+        <button id="detectExistingSpaceBtn" type="button" onclick="detectExistingSpaceForMailOnly()"
+          style="background-color: #475569; font-size: 0.9rem; padding: 10px 12px; margin-top: 0;">
+          <span id="detect-space-btn-text">Chat作成済みの場合はこちら</span>
+          <div class="spinner" id="detect-space-spinner"></div>
+        </button>
+        <p style="font-size: 0.78rem; color: #64748b; margin: 6px 0 0 0; line-height: 1.4;">
+          現時点での未参加者に招待メールを再送できます
+        </p>
+
+        <div id="existing-space-detected-area" style="display: none; margin-top: 12px; text-align: left;">
+          <p id="existing-space-status-text"
+            style="font-size: 0.85rem; font-weight: bold; color: #1e293b; margin: 0 0 8px 0; line-height: 1.5;"></p>
+          <select id="existingSpaceSelect" onchange="onExistingSpaceSelectionChanged()"
+            style="margin-bottom: 10px; font-size: 0.9rem;"></select>
+          <button id="checkUnjoinedBtn" type="button" onclick="checkUnjoinedMembersForExistingSpace()"
+            style="background-color: #2563eb; font-size: 0.92rem; padding: 10px 12px; margin-top: 0;">
+            <span id="check-unjoined-btn-text">このスペースの未参加者を確認する</span>
+            <div class="spinner" id="check-unjoined-spinner"></div>
+          </button>
+
+          <div id="unjoined-progress-container" style="display: none; margin-top: 10px;">
+            <div id="unjoined-progress-text"
+              style="font-size: 0.82rem; font-weight: bold; color: #475569; margin-bottom: 4px;"></div>
+            <div style="width: 100%; height: 8px; background-color: #e2e8f0; border-radius: 4px; overflow: hidden;">
+              <div id="unjoined-progress-bar"
+                style="width: 0%; height: 100%; background-color: #2563eb; transition: width 0.2s ease;"></div>
+            </div>
+          </div>
+
+          <div id="unjoined-members-area" style="display: none; margin-top: 12px;">
+            <p id="unjoined-summary-text"
+              style="font-size: 0.85rem; font-weight: bold; color: #065f46; margin: 0 0 8px 0; line-height: 1.5;"></p>
+            <p id="unjoined-warning-text"
+              style="display: none; font-size: 0.8rem; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 6px; padding: 8px; margin: 0 0 8px 0; line-height: 1.4;">
+            </p>
+            <div id="unjoined-members-list" class="grid-list"
+              style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; margin-bottom: 10px; max-height: 240px; overflow-y: auto;">
+            </div>
+            <button id="sendMailOnlyBtn" type="button" onclick="executeMailOnlyForExistingSpace()"
+              style="background-color: #059669; font-size: 0.95rem; padding: 10px 12px; margin-top: 0;">
+              <span id="send-mail-only-btn-text">未参加者へ招待メールを再送する</span>
+              <div class="spinner" id="send-mail-only-spinner"></div>
+            </button>
+          </div>
+        </div>
+        <div id="existingSpaceMessage" class="message" style="text-align: left;"></div>
+      </div>
     </div>
 
     <!-- ステップ2: 自動抽出の確認 -->
@@ -528,27 +579,6 @@
           <div id="progress-bar"
             style="width: 0%; height: 100%; background-color: #2563eb; transition: width 0.3s ease;"></div>
         </div>
-      </div>
-
-      <!-- 要件④: すでにスペースが作成済みの場合のリカバリー（Google Chat APIで検知＆招待メールのみ送信） -->
-      <div id="existing-space-recovery-box"
-        style="margin-top: 16px; padding: 12px; background-color: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; text-align: center;">
-        <button id="detectExistingSpaceBtn" type="button" onclick="detectExistingSpaceForMailOnly()"
-          style="background-color: #475569; font-size: 0.9rem; padding: 10px 12px; margin-top: 0;">
-          <span id="detect-space-btn-text">スペース作成済みの場合はここを押してください</span>
-          <div class="spinner" id="detect-space-spinner"></div>
-        </button>
-        <div id="existing-space-detected-area" style="display: none; margin-top: 12px; text-align: left;">
-          <p id="existing-space-status-text"
-            style="font-size: 0.85rem; font-weight: bold; color: #1e293b; margin: 0 0 8px 0; line-height: 1.5;"></p>
-          <select id="existingSpaceSelect" style="margin-bottom: 10px; font-size: 0.9rem;"></select>
-          <button id="sendMailOnlyBtn" type="button" onclick="executeMailOnlyForExistingSpace()"
-            style="background-color: #059669; font-size: 0.95rem; padding: 10px 12px; margin-top: 0;">
-            <span id="send-mail-only-btn-text">招待メールだけ送信する</span>
-            <div class="spinner" id="send-mail-only-spinner"></div>
-          </button>
-        </div>
-        <div id="existingSpaceMessage" class="message" style="text-align: left;"></div>
       </div>
 
       <div id="nav-links-final" style="text-align: center; margin-top: 15px; font-size: 0.9em;">
@@ -1454,22 +1484,74 @@
       renderStepFromHash();
     }
 
-    function resetExistingSpaceRecoveryUI() {
-      const detectedArea = document.getElementById('existing-space-detected-area');
+    let currentUnjoinedUsers = []; // 既存スペースから抽出した未参加者リスト
+    let isCheckingUnjoined = false;
+
+    function resetUnjoinedMembersUI() {
+      currentUnjoinedUsers = [];
+      const progressContainer = document.getElementById('unjoined-progress-container');
+      const progressText = document.getElementById('unjoined-progress-text');
+      const progressBar = document.getElementById('unjoined-progress-bar');
+      const membersArea = document.getElementById('unjoined-members-area');
+      const summaryText = document.getElementById('unjoined-summary-text');
+      const warningText = document.getElementById('unjoined-warning-text');
+      const membersList = document.getElementById('unjoined-members-list');
       const msgDiv = document.getElementById('existingSpaceMessage');
-      const selectEl = document.getElementById('existingSpaceSelect');
-      const detectBtn = document.getElementById('detectExistingSpaceBtn');
-      const detectText = document.getElementById('detect-space-btn-text');
-      const detectSpinner = document.getElementById('detect-space-spinner');
-      if (detectedArea) detectedArea.style.display = 'none';
+      const sendBtn = document.getElementById('sendMailOnlyBtn');
+      const sendText = document.getElementById('send-mail-only-btn-text');
+      const sendSpinner = document.getElementById('send-mail-only-spinner');
+
+      if (progressContainer) progressContainer.style.display = 'none';
+      if (progressText) progressText.innerText = '';
+      if (progressBar) progressBar.style.width = '0%';
+      if (membersArea) membersArea.style.display = 'none';
+      if (summaryText) summaryText.innerText = '';
+      if (warningText) {
+        warningText.innerText = '';
+        warningText.style.display = 'none';
+      }
+      if (membersList) {
+        membersList.innerHTML = '';
+        membersList.style.display = 'grid';
+      }
       if (msgDiv) {
         msgDiv.innerText = '';
         msgDiv.style.display = 'none';
       }
+      if (sendBtn) {
+        sendBtn.disabled = false;
+        sendBtn.style.display = 'block';
+      }
+      if (sendText) {
+        sendText.innerText = '未参加者へ招待メールを再送する';
+        sendText.style.display = 'inline';
+      }
+      if (sendSpinner) sendSpinner.style.display = 'none';
+    }
+
+    function onExistingSpaceSelectionChanged() {
+      resetUnjoinedMembersUI();
+    }
+
+    function resetExistingSpaceRecoveryUI() {
+      resetUnjoinedMembersUI();
+      const detectedArea = document.getElementById('existing-space-detected-area');
+      const selectEl = document.getElementById('existingSpaceSelect');
+      const detectBtn = document.getElementById('detectExistingSpaceBtn');
+      const detectText = document.getElementById('detect-space-btn-text');
+      const detectSpinner = document.getElementById('detect-space-spinner');
+      const checkBtn = document.getElementById('checkUnjoinedBtn');
+      const checkText = document.getElementById('check-unjoined-btn-text');
+      const checkSpinner = document.getElementById('check-unjoined-spinner');
+
+      if (detectedArea) detectedArea.style.display = 'none';
       if (selectEl) selectEl.innerHTML = '';
       if (detectBtn) detectBtn.disabled = false;
       if (detectText) detectText.style.display = 'inline';
       if (detectSpinner) detectSpinner.style.display = 'none';
+      if (checkBtn) checkBtn.disabled = false;
+      if (checkText) checkText.style.display = 'inline';
+      if (checkSpinner) checkSpinner.style.display = 'none';
     }
 
     function resetSpaceCreation() {
@@ -1683,14 +1765,48 @@
     }
 
     /**
-     * 要件④: Google Chat APIでログイン者が参加・作成している既存スペースを検知する
+     * 指数バックオフ付き Google Chat API fetch ヘルパー
+     * - 429(レート制限)や 500/502/503、ネットワーク一時エラーのみ待機時間を延ばしてリトライする
+     * - 200 / 404 / 400 / 403 などはリトライせず即座にレスポンスを返す
+     */
+    async function fetchChatApiWithBackoff(url, options = {}, maxRetries = 3) {
+      const headers = Object.assign(
+        { Authorization: `Bearer ${accessToken}` },
+        options.headers || {}
+      );
+      const fetchOpts = Object.assign({}, options, { headers });
+
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, fetchOpts);
+          if ([429, 500, 502, 503].includes(response.status) && attempt < maxRetries) {
+            const waitMs = 1000 * Math.pow(2, attempt) + Math.floor(Math.random() * 300);
+            console.warn(`Chat API transient status (${response.status}). Retrying ${attempt + 1}/${maxRetries} after ${waitMs}ms...`);
+            await new Promise(resolve => setTimeout(resolve, waitMs));
+            continue;
+          }
+          return response;
+        } catch (err) {
+          if (attempt >= maxRetries) {
+            throw err;
+          }
+          const waitMs = 1000 * Math.pow(2, attempt) + Math.floor(Math.random() * 300);
+          console.warn(`Chat API network error. Retrying ${attempt + 1}/${maxRetries} after ${waitMs}ms...`, err);
+          await new Promise(resolve => setTimeout(resolve, waitMs));
+        }
+      }
+    }
+
+    /**
+     * Google Chat APIでログイン者が参加・作成している既存スペース一覧を取得する
+     * - 任務名・対象部門が未入力でも押せる
      */
     async function detectExistingSpaceForMailOnly() {
-      if (isExecutingSpace) return;
+      if (isExecutingSpace || isCheckingUnjoined) return;
 
       const eventName = document.getElementById('eventName').value.trim();
       const selectedDept = document.getElementById('deptSelect').value;
-      const expectedSpaceName = `【${eventName}】${selectedDept}`;
+      const expectedSpaceName = (eventName && selectedDept) ? `【${eventName}】${selectedDept}` : '';
 
       const detectBtn = document.getElementById('detectExistingSpaceBtn');
       const detectText = document.getElementById('detect-space-btn-text');
@@ -1700,14 +1816,11 @@
       const selectEl = document.getElementById('existingSpaceSelect');
       const msgDiv = document.getElementById('existingSpaceMessage');
 
+      resetUnjoinedMembersUI();
       if (detectBtn) detectBtn.disabled = true;
       if (detectText) detectText.style.display = 'none';
       if (detectSpinner) detectSpinner.style.display = 'block';
       if (detectedArea) detectedArea.style.display = 'none';
-      if (msgDiv) {
-        msgDiv.innerText = '';
-        msgDiv.style.display = 'none';
-      }
 
       try {
         let allSpaces = [];
@@ -1717,12 +1830,7 @@
         do {
           const url = 'https://chat.googleapis.com/v1/spaces?pageSize=200' +
             (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : '');
-          const response = await fetch(url, {
-            method: 'GET',
-            headers: {
-              Authorization: `Bearer ${accessToken}`
-            }
-          });
+          const response = await fetchChatApiWithBackoff(url, { method: 'GET' });
 
           if (!response.ok) {
             const errJson = await response.json().catch(() => ({}));
@@ -1743,53 +1851,60 @@
           throw new Error('作成済み（参加中）のGoogle Chatスペースが見つかりませんでした。');
         }
 
-        const exactMatches = namedSpaces.filter(s => s.displayName.trim() === expectedSpaceName);
-        const otherSpaces = namedSpaces.filter(s => s.displayName.trim() !== expectedSpaceName);
+        const exactMatches = expectedSpaceName
+          ? namedSpaces.filter(s => s.displayName.trim() === expectedSpaceName)
+          : [];
+
+        let remainingSpaces = expectedSpaceName
+          ? namedSpaces.filter(s => s.displayName.trim() !== expectedSpaceName)
+          : namedSpaces.slice();
+
+        // 入力中のキーワード（任務名や部門）があれば部分一致を上位に並べる
+        if (eventName || selectedDept) {
+          remainingSpaces.sort((a, b) => {
+            const aMatch = (eventName && a.displayName.includes(eventName) ? 2 : 0) +
+                           (selectedDept && a.displayName.includes(selectedDept) ? 1 : 0);
+            const bMatch = (eventName && b.displayName.includes(eventName) ? 2 : 0) +
+                           (selectedDept && b.displayName.includes(selectedDept) ? 1 : 0);
+            return bMatch - aMatch;
+          });
+        }
 
         selectEl.innerHTML = '';
 
+        const appendSpaceOption = (targetParent, space, showIdAlways = true, isSelected = false) => {
+          const cleanId = space.name.replace(/^spaces\//, '');
+          const opt = document.createElement('option');
+          opt.value = space.name;
+          opt.dataset.displayName = space.displayName;
+          opt.innerText = showIdAlways
+            ? `${space.displayName} (ID: ${cleanId})`
+            : `${space.displayName}`;
+          if (isSelected) opt.selected = true;
+          targetParent.appendChild(opt);
+        };
+
         if (exactMatches.length > 0) {
           exactMatches.forEach((s, idx) => {
-            const cleanId = s.name.replace(/^spaces\//, '');
-            const opt = document.createElement('option');
-            opt.value = s.name;
-            opt.dataset.displayName = s.displayName;
-            opt.innerText = exactMatches.length > 1
-              ? `${s.displayName} (ID: ${cleanId})`
-              : `${s.displayName}`;
-            if (idx === 0) opt.selected = true;
-            selectEl.appendChild(opt);
+            appendSpaceOption(selectEl, s, exactMatches.length > 1, idx === 0);
           });
 
-          if (otherSpaces.length > 0) {
+          if (remainingSpaces.length > 0) {
             const group = document.createElement('optgroup');
             group.label = 'その他の参加中スペース';
-            otherSpaces.forEach(s => {
-              const cleanId = s.name.replace(/^spaces\//, '');
-              const opt = document.createElement('option');
-              opt.value = s.name;
-              opt.dataset.displayName = s.displayName;
-              opt.innerText = `${s.displayName} (ID: ${cleanId})`;
-              group.appendChild(opt);
-            });
+            remainingSpaces.forEach(s => appendSpaceOption(group, s, true, false));
             selectEl.appendChild(group);
           }
 
           statusText.style.color = '#065f46';
-          statusText.innerText = `✅ 作成済みのスペース「${expectedSpaceName}」を検知しました！\n下のボタンを押すと、スペースを新規作成せずに招待メールだけを送信します。`;
+          statusText.innerText = `✅ スペース「${expectedSpaceName}」を検知しました！\n下の「このスペースの未参加者を確認する」を押して未参加者を抽出してください。`;
         } else {
-          namedSpaces.forEach((s, idx) => {
-            const cleanId = s.name.replace(/^spaces\//, '');
-            const opt = document.createElement('option');
-            opt.value = s.name;
-            opt.dataset.displayName = s.displayName;
-            opt.innerText = `${s.displayName} (ID: ${cleanId})`;
-            if (idx === 0) opt.selected = true;
-            selectEl.appendChild(opt);
+          remainingSpaces.forEach((s, idx) => {
+            appendSpaceOption(selectEl, s, true, idx === 0);
           });
 
-          statusText.style.color = '#92400e';
-          statusText.innerText = `※「${expectedSpaceName}」と完全一致するスペースは見つかりませんでしたが、以下の作成済みスペースを選択して招待メールだけを送信できます。`;
+          statusText.style.color = '#1e293b';
+          statusText.innerText = '対象のスペースを選んで「このスペースの未参加者を確認する」を押してください。';
         }
 
         if (detectedArea) detectedArea.style.display = 'block';
@@ -1808,10 +1923,321 @@
     }
 
     /**
-     * 要件④: 検知した既存スペースに対して、招待メールだけを一斉送信する
+     * 未参加者一覧のチェックボックス数に応じて送信ボタン文言・活性状態を更新する
+     */
+    function updateUnjoinedSendButtonCount() {
+      const checkboxes = document.querySelectorAll('#unjoined-members-list input[type="checkbox"]');
+      let checkedCount = 0;
+      checkboxes.forEach(chk => {
+        if (chk.checked) checkedCount++;
+      });
+      const sendBtn = document.getElementById('sendMailOnlyBtn');
+      const sendText = document.getElementById('send-mail-only-btn-text');
+      if (sendText) {
+        sendText.innerText = `未参加者（${checkedCount}名）へ招待メールを再送する`;
+      }
+      if (sendBtn) {
+        sendBtn.disabled = (checkedCount === 0);
+      }
+    }
+
+    /**
+     * 選択された既存スペースから、現時点で招待中かつ未参加（state === "INVITED"）のユーザーだけを自動抽出する
+     * - 1段階目: spaces.members.list?showInvited=true で招待中メンバーを取得
+     * - 2段階目: email が非公開(空)のメンバーがいる場合のみ、名簿＋spaces.members.get（並列数制限＋指数バックオフ＋早期打ち切り）で自動特定
+     */
+    async function checkUnjoinedMembersForExistingSpace() {
+      if (isExecutingSpace || isCheckingUnjoined) return;
+
+      const selectEl = document.getElementById('existingSpaceSelect');
+      if (!selectEl || !selectEl.value) {
+        alert('対象スペースを選択してください。');
+        return;
+      }
+
+      const selectedOption = selectEl.options[selectEl.selectedIndex];
+      const spaceResourceName = selectEl.value;
+      const spaceDisplayName = (selectedOption && selectedOption.dataset.displayName)
+        ? selectedOption.dataset.displayName
+        : '';
+
+      isCheckingUnjoined = true;
+      const detectBtn = document.getElementById('detectExistingSpaceBtn');
+      const checkBtn = document.getElementById('checkUnjoinedBtn');
+      const checkText = document.getElementById('check-unjoined-btn-text');
+      const checkSpinner = document.getElementById('check-unjoined-spinner');
+      const progressContainer = document.getElementById('unjoined-progress-container');
+      const progressText = document.getElementById('unjoined-progress-text');
+      const progressBar = document.getElementById('unjoined-progress-bar');
+      const membersArea = document.getElementById('unjoined-members-area');
+      const summaryText = document.getElementById('unjoined-summary-text');
+      const warningText = document.getElementById('unjoined-warning-text');
+      const membersListEl = document.getElementById('unjoined-members-list');
+      const sendBtn = document.getElementById('sendMailOnlyBtn');
+      const msgDiv = document.getElementById('existingSpaceMessage');
+
+      resetUnjoinedMembersUI();
+      if (detectBtn) detectBtn.disabled = true;
+      if (checkBtn) checkBtn.disabled = true;
+      if (checkText) checkText.style.display = 'none';
+      if (checkSpinner) checkSpinner.style.display = 'block';
+      if (progressContainer) progressContainer.style.display = 'block';
+
+      function updateUnjoinedProgress(text, percent) {
+        if (progressText) progressText.innerText = text;
+        if (progressBar) progressBar.style.width = `${Math.max(0, Math.min(100, Math.round(percent)))}%`;
+      }
+
+      try {
+        updateUnjoinedProgress('スペースの参加状況を取得中...', 15);
+
+        // フェーズ1: スペースのメンバー一覧を showInvited=true で取得
+        let allMemberships = [];
+        let pageToken = '';
+        let pageCount = 0;
+
+        do {
+          const url = `https://chat.googleapis.com/v1/${spaceResourceName}/members?showInvited=true&pageSize=1000&filter=${encodeURIComponent('member.type = "HUMAN"')}` +
+            (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : '');
+          const response = await fetchChatApiWithBackoff(url, { method: 'GET' });
+
+          if (!response.ok) {
+            const errJson = await response.json().catch(() => ({}));
+            throw new Error(`メンバー一覧の取得に失敗しました (${response.status}): ${errJson.error?.message || response.statusText}`);
+          }
+
+          const data = await response.json();
+          if (Array.isArray(data.memberships)) {
+            allMemberships = allMemberships.concat(data.memberships);
+          }
+          pageToken = data.nextPageToken || '';
+          pageCount++;
+        } while (pageToken && pageCount < 10);
+
+        const joinedCount = allMemberships.filter(m => m && m.state === 'JOINED').length;
+        const invitedMemberships = allMemberships.filter(m => m && m.state === 'INVITED');
+
+        if (invitedMemberships.length === 0) {
+          currentUnjoinedUsers = [];
+          updateUnjoinedProgress('確認完了', 100);
+          if (summaryText) {
+            summaryText.style.color = '#065f46';
+            summaryText.innerText = `✅ 現在、招待中で未参加のメンバーはいません（参加済み: ${joinedCount}名）`;
+          }
+          if (membersListEl) membersListEl.style.display = 'none';
+          if (sendBtn) sendBtn.style.display = 'none';
+          if (membersArea) membersArea.style.display = 'block';
+          return;
+        }
+
+        // フェーズ2: APIレスポンスから直接メールアドレスが取れる人を抽出
+        const resolvedUsers = [];
+        const resolvedEmailSet = new Set();
+        const missingEmailMembers = [];
+
+        invitedMemberships.forEach(m => {
+          const email = (m.member && m.member.email) ? String(m.member.email).trim() : '';
+          if (email) {
+            if (email !== currentUserEmail && !resolvedEmailSet.has(email)) {
+              resolvedEmailSet.add(email);
+              resolvedUsers.push({
+                name: (m.member && m.member.displayName) ? m.member.displayName : email,
+                dept: '未参加（招待中）',
+                email: email
+              });
+            }
+          } else {
+            missingEmailMembers.push(m);
+          }
+        });
+
+        // フェーズ3: emailが非公開で取れなかった人がいる場合のみ、名簿＋spaces.members.get で自動照合
+        const fallbackFoundUsers = [];
+        const failedCheckUsers = [];
+        let previewErrorMsg = '';
+
+        if (missingEmailMembers.length > 0) {
+          updateUnjoinedProgress(`未参加者 ${invitedMemberships.length}名のメールアドレスを照合準備中...`, 30);
+
+          const matchedDept = DEPARTMENTS.find(d => spaceDisplayName.includes(d));
+          const deptForLookup = matchedDept || '全責任者';
+
+          let candidateUsers = [];
+          try {
+            const data = await callGasApi({
+              action: 'previewInvites',
+              selectedDept: deptForLookup
+            });
+
+            const rawCandidates = [
+              ...(data.autoInvites || []),
+              SPECIAL_USER,
+              ...(data.manualOptions || [])
+            ];
+
+            const seenEmails = new Set();
+            candidateUsers = rawCandidates.filter(u => {
+              const em = u && u.email ? String(u.email).trim() : '';
+              if (!em || em === currentUserEmail || resolvedEmailSet.has(em) || seenEmails.has(em)) {
+                return false;
+              }
+              seenEmails.add(em);
+              return true;
+            });
+          } catch (gasErr) {
+            if (typeof handleAuthError === 'function' && handleAuthError(gasErr)) {
+              return;
+            }
+            console.warn('名簿データ照合用リストの取得に失敗しました:', gasErr);
+            previewErrorMsg = `名簿データの取得に失敗したため、一部のメールアドレスを自動特定できませんでした（${gasErr.message}）。`;
+          }
+
+          if (candidateUsers.length > 0) {
+            const CONCURRENCY = 4;
+            const unresolvedTargetCount = missingEmailMembers.length;
+            let checkedCount = 0;
+
+            for (let i = 0; i < candidateUsers.length; i += CONCURRENCY) {
+              const batch = candidateUsers.slice(i, i + CONCURRENCY);
+              const batchResults = await Promise.all(
+                batch.map(async (u) => {
+                  const memberUrl = `https://chat.googleapis.com/v1/${spaceResourceName}/members/${encodeURIComponent(u.email)}`;
+                  try {
+                    const res = await fetchChatApiWithBackoff(memberUrl, { method: 'GET' });
+                    if (res.ok) {
+                      const memberData = await res.json();
+                      return { status: 'OK', state: memberData.state, user: u };
+                    }
+                    if (res.status === 404) {
+                      return { status: 'NOT_FOUND', user: u };
+                    }
+                    return { status: 'ERROR', code: res.status, user: u };
+                  } catch (e) {
+                    return { status: 'ERROR', error: e, user: u };
+                  }
+                })
+              );
+
+              batchResults.forEach(r => {
+                checkedCount++;
+                if (r.status === 'OK' && r.state === 'INVITED') {
+                  fallbackFoundUsers.push({
+                    name: r.user.name || r.user.email,
+                    dept: r.user.dept || '未参加（招待中）',
+                    email: r.user.email
+                  });
+                } else if (r.status === 'ERROR') {
+                  failedCheckUsers.push(r.user);
+                }
+              });
+
+              const progressPct = 30 + (checkedCount / candidateUsers.length) * 65;
+              updateUnjoinedProgress(
+                `未参加者のメールアドレスを照合中... (${checkedCount}/${candidateUsers.length}名確認 / ${fallbackFoundUsers.length}名特定)`,
+                progressPct
+              );
+
+              // 早期打ち切り: 非公開だった全員分のメールが見つかったら即終了
+              if (fallbackFoundUsers.length >= unresolvedTargetCount) {
+                break;
+              }
+
+              if (i + CONCURRENCY < candidateUsers.length) {
+                await new Promise(resolve => setTimeout(resolve, 120));
+              }
+            }
+          }
+        }
+
+        // フェーズ4: 結果統合・画面描画
+        const mergedUsers = [];
+        const finalSeenEmails = new Set();
+        [...resolvedUsers, ...fallbackFoundUsers].forEach(u => {
+          if (u.email && !finalSeenEmails.has(u.email)) {
+            finalSeenEmails.add(u.email);
+            mergedUsers.push(u);
+          }
+        });
+        currentUnjoinedUsers = mergedUsers;
+
+        updateUnjoinedProgress('抽出完了', 100);
+
+        if (summaryText) {
+          summaryText.style.color = currentUnjoinedUsers.length > 0 ? '#065f46' : '#92400e';
+          summaryText.innerText =
+            `招待中・未参加: ${invitedMemberships.length}名（メール特定: ${currentUnjoinedUsers.length}名） / 参加済み: ${joinedCount}名`;
+        }
+
+        const warningMessages = [];
+        const unresolvedRemaining = Math.max(0, invitedMemberships.length - currentUnjoinedUsers.length);
+        if (previewErrorMsg) {
+          warningMessages.push(previewErrorMsg);
+        } else if (unresolvedRemaining > 0) {
+          warningMessages.push(`※ ${unresolvedRemaining}名はGoogleのプライバシー制限および名簿未掲載等のためメールアドレスを特定できませんでした。`);
+        }
+        if (failedCheckUsers.length > 0) {
+          warningMessages.push(`※ 通信エラーにより ${failedCheckUsers.length}名の参加状態を確認できませんでした（再試行をおすすめします）。`);
+        }
+
+        if (warningText) {
+          if (warningMessages.length > 0) {
+            warningText.innerText = warningMessages.join('\n');
+            warningText.style.display = 'block';
+          } else {
+            warningText.innerText = '';
+            warningText.style.display = 'none';
+          }
+        }
+
+        if (currentUnjoinedUsers.length > 0) {
+          if (membersListEl) {
+            membersListEl.innerHTML = currentUnjoinedUsers
+              .map((u, idx) => `
+                <div class="invite-item" style="border-bottom: 1px solid #f1f5f9;">
+                  <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: normal; width: 100%;">
+                    <input type="checkbox" id="unjoined-chk-${idx}" value="${idx}" checked onchange="updateUnjoinedSendButtonCount()">
+                    <div>
+                      <strong class="name-text">${escapeHtml(u.name)}</strong> <span style="font-size:0.8em; color:#64748b;">(${escapeHtml(u.dept)})</span><br>
+                      <span style="color:#64748b; font-size:0.8em;">${escapeHtml(u.email)}</span>
+                    </div>
+                  </label>
+                </div>`)
+              .join('');
+            membersListEl.style.display = 'grid';
+          }
+          if (sendBtn) sendBtn.style.display = 'block';
+          updateUnjoinedSendButtonCount();
+        } else {
+          if (membersListEl) {
+            membersListEl.innerHTML = '';
+            membersListEl.style.display = 'none';
+          }
+          if (sendBtn) sendBtn.style.display = 'none';
+        }
+
+        if (membersArea) membersArea.style.display = 'block';
+      } catch (err) {
+        console.error('未参加者抽出エラー:', err);
+        if (progressContainer) progressContainer.style.display = 'none';
+        if (msgDiv) {
+          msgDiv.className = 'message error';
+          msgDiv.innerText = err.message;
+          msgDiv.style.display = 'block';
+        }
+      } finally {
+        isCheckingUnjoined = false;
+        if (detectBtn) detectBtn.disabled = false;
+        if (checkBtn) checkBtn.disabled = false;
+        if (checkText) checkText.style.display = 'inline';
+        if (checkSpinner) checkSpinner.style.display = 'none';
+      }
+    }
+
+    /**
+     * 抽出した未参加者に対してのみ、既存スペースの招待メールを再送する
      */
     async function executeMailOnlyForExistingSpace() {
-      if (isExecutingSpace) return;
+      if (isExecutingSpace || isCheckingUnjoined) return;
 
       const selectEl = document.getElementById('existingSpaceSelect');
       if (!selectEl || !selectEl.value) {
@@ -1829,27 +2255,37 @@
         : spaceResourceName;
       const spaceUrl = `https://chat.google.com/room/${cleanSpaceId}`;
 
-      const emails = finalUsersToInvite
-        .filter(u => !u.isCreator)
-        .map(u => (u.email || '').trim())
-        .filter(e => e && e !== currentUserEmail);
+      const selectedEmails = [];
+      currentUnjoinedUsers.forEach((u, idx) => {
+        const chk = document.getElementById(`unjoined-chk-${idx}`);
+        if (chk && chk.checked && u.email) {
+          const email = u.email.trim();
+          if (email && email !== currentUserEmail) {
+            selectedEmails.push(email);
+          }
+        }
+      });
 
-      if (emails.length === 0) {
-        alert('送信対象のメンバーがいません。');
+      if (selectedEmails.length === 0) {
+        alert('送信対象の未参加者が選択されていません。');
         return;
       }
 
-      if (!confirm(`作成済みスペース「${spaceNameStr}」の招待メールのみを、対象メンバー（${emails.length}名）へ一斉送信しますか？\n（※スペースの新規作成は行いません）`)) {
+      if (!confirm(`作成済みスペース「${spaceNameStr}」の招待メールを、選択中の未参加者（${selectedEmails.length}名）へ再送しますか？\n（※スペースの新規作成は行いません）`)) {
         return;
       }
 
       isExecutingSpace = true;
+      const detectBtn = document.getElementById('detectExistingSpaceBtn');
+      const checkBtn = document.getElementById('checkUnjoinedBtn');
       const sendBtn = document.getElementById('sendMailOnlyBtn');
       const sendText = document.getElementById('send-mail-only-btn-text');
       const sendSpinner = document.getElementById('send-mail-only-spinner');
       const executeBtn = document.getElementById('executeBtn');
       const msgDiv = document.getElementById('existingSpaceMessage');
 
+      if (detectBtn) detectBtn.disabled = true;
+      if (checkBtn) checkBtn.disabled = true;
       if (sendBtn) sendBtn.disabled = true;
       if (executeBtn) executeBtn.disabled = true;
       if (sendText) sendText.style.display = 'none';
@@ -1862,21 +2298,21 @@
       lastInvitationContext = {
         cleanSpaceId: cleanSpaceId,
         spaceNameStr: spaceNameStr,
-        emails: emails,
+        emails: selectedEmails,
         creatorEmail: currentUserEmail
       };
 
       try {
-        const mailResult = await sendInvitationEmailViaGmail(cleanSpaceId, spaceNameStr, emails, currentUserEmail);
+        const mailResult = await sendInvitationEmailViaGmail(cleanSpaceId, spaceNameStr, selectedEmails, currentUserEmail);
         const resultMsg =
-          `作成済みスペースへの招待メール送信が完了しました！\n（※スペースの新規作成はスキップされました）\n\n` +
+          `作成済みスペースの未参加者への招待メール再送が完了しました！\n（※スペースの新規作成はスキップされました）\n\n` +
           `▼対象のスペースはこちら\n` +
           `<a href="${spaceUrl}" target="_blank" style="font-weight:bold; font-size:1.1em; color:#2563eb; text-decoration:underline;">${escapeHtml(spaceNameStr)}</a>\n\n` +
-          `【招待メール送信】\n作成者（${escapeHtml(currentUserEmail)}）のGmailより、対象メンバー全員（${mailResult.count}名）へ案内メールを送信しました。`;
+          `【招待メール再送】\n作成者（${escapeHtml(currentUserEmail)}）のGmailより、未参加者（${mailResult.count}名）へ案内メールを送信しました。`;
 
-        showResultScreen(true, '招待メール送信完了', resultMsg.replace(/\n/g, '<br>'), true);
+        showResultScreen(true, '招待メール再送完了', resultMsg.replace(/\n/g, '<br>'), true);
       } catch (err) {
-        console.error('招待メールのみ送信エラー:', err);
+        console.error('招待メール再送エラー:', err);
         if (msgDiv) {
           msgDiv.className = 'message error';
           msgDiv.innerText = `招待メールの送信に失敗しました: ${err.message}`;
@@ -1884,10 +2320,13 @@
         }
       } finally {
         isExecutingSpace = false;
+        if (detectBtn) detectBtn.disabled = false;
+        if (checkBtn) checkBtn.disabled = false;
         if (sendBtn) sendBtn.disabled = false;
         if (executeBtn) executeBtn.disabled = false;
         if (sendText) sendText.style.display = 'inline';
         if (sendSpinner) sendSpinner.style.display = 'none';
+        updateUnjoinedSendButtonCount();
       }
     }
 
